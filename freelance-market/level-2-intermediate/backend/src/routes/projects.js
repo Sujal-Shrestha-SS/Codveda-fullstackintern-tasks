@@ -7,13 +7,21 @@ const {
   deleteProject,
 } = require("../controllers/projectController");
 const { createProposal, getProposals } = require("../controllers/proposalController");
+const { protect, authorize } = require("../middleware/auth");
 
 const router = express.Router();
 
-router.route("/").get(getProjects).post(createProject);
-router.route("/:id").get(getProjectById).put(updateProject).delete(deleteProject);
+router.route("/").get(getProjects).post(protect, authorize("client"), createProject);
 
+router
+  .route("/:id")
+  .get(getProjectById)
+  .put(protect, updateProject) 
+  .delete(protect, deleteProject);
 
-router.route("/:id/proposals").get(getProposals).post(createProposal);
+router
+  .route("/:id/proposals")
+  .get(protect, getProposals)
+  .post(protect, authorize("freelancer"), createProposal);
 
 module.exports = router;
