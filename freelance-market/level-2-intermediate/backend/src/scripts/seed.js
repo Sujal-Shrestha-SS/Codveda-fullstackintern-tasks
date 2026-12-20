@@ -1,5 +1,4 @@
 // Usage: npm run seed
-// clears the users, projects, and proposals collections in the database
 
 require("dotenv").config();
 const mongoose = require("mongoose");
@@ -8,6 +7,7 @@ const User = require("../models/User");
 const Project = require("../models/Project");
 const Proposal = require("../models/Proposal");
 
+const DEMO_PASSWORD = "Password123!";
 const daysFromNow = (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
 async function seed() {
@@ -15,17 +15,30 @@ async function seed() {
 
   await Promise.all([User.deleteMany({}), Project.deleteMany({}), Proposal.deleteMany({})]);
 
-  const [client, freelancer, admin] = await User.create([
-    { name: "Morgan Client", email: "morgan@example.com", role: "client", bio: "Runs a small design studio." },
+  // create() runs the model's pre-save hook, so these passwords are stored hashed.
+  const [client, freelancer] = await User.create([
     {
-      name: "Cole Freelancer",
+      name: "Morgan Rogers",
+      email: "morgan@example.com",
+      password: DEMO_PASSWORD,
+      role: "client",
+      bio: "Runs a small design studio.",
+    },
+    {
+      name: "Cole Palmer",
       email: "cole@example.com",
+      password: DEMO_PASSWORD,
       role: "freelancer",
       skills: ["React", "Node.js", "MongoDB"],
       bio: "Full-stack developer.",
     },
-    { name: "Admin User", email: "admin@example.com", role: "admin" },
   ]);
+  await User.create({
+    name: "Admin User",
+    email: "admin@example.com",
+    password: DEMO_PASSWORD,
+    role: "admin",
+  });
 
   const [landing, api] = await Project.create([
     {
@@ -53,15 +66,15 @@ async function seed() {
     coverNote: "I have built several Express and MongoDB APIs and can deliver in two weeks.",
   });
 
- 
   await Promise.all([User.syncIndexes(), Project.syncIndexes(), Proposal.syncIndexes()]);
 
-  console.log("\nSeed complete. IDs to use while testing (before auth is added):");
-  console.log("  client     :", client._id.toString());
-  console.log("  freelancer :", freelancer._id.toString());
-  console.log("  admin      :", admin._id.toString());
-  console.log("  project    :", landing._id.toString(), "(landing page)");
-  console.log("  project    :", api._id.toString(), "(bookstore API)");
+  console.log("\nSeed complete. Demo logins (development only), password for all: " + DEMO_PASSWORD);
+  console.log("  client@example.com      (client)");
+  console.log("  freelancer@example.com  (freelancer)");
+  console.log("  admin@example.com       (admin)");
+  console.log("\nProject IDs for testing:");
+  console.log("  ", landing._id.toString(), "(landing page)");
+  console.log("  ", api._id.toString(), "(bookstore API)");
 
   await mongoose.disconnect();
 }
