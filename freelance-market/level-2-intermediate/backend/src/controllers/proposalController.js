@@ -1,12 +1,11 @@
 const Project = require("../models/Project");
 const Proposal = require("../models/Proposal");
-const User = require("../models/User");
 const HttpError = require("../utils/HttpError");
 const asyncHandler = require("../utils/asyncHandler");
 
-// POST /api/projects/:id/proposals
+// POST /api/projects/:id/proposals (freelancer only)
 exports.createProposal = asyncHandler(async (req, res) => {
-  const { freelancer, bidAmount, coverNote } = req.body || {};
+  const { bidAmount, coverNote } = req.body || {};
 
   const project = await Project.findById(req.params.id).lean();
   if (!project) throw new HttpError(404, `Project with id ${req.params.id} not found`);
@@ -14,16 +13,9 @@ exports.createProposal = asyncHandler(async (req, res) => {
     throw new HttpError(409, "This project is no longer accepting proposals");
   }
 
-  if (!freelancer) throw new HttpError(400, "Validation failed", ["freelancer is required"]);
-  const user = await User.findById(freelancer).lean();
-  if (!user) throw new HttpError(400, "Validation failed", ["freelancer does not exist"]);
-  if (user.role !== "freelancer") {
-    throw new HttpError(403, "Only users with the freelancer role can send proposals");
-  }
-
   const proposal = await Proposal.create({
     project: project._id,
-    freelancer: user._id,
+    freelancer: req.user._id,
     bidAmount,
     coverNote,
   });
@@ -32,11 +24,20 @@ exports.createProposal = asyncHandler(async (req, res) => {
 
 // GET /api/projects/:id/proposals?status=pending
 exports.getProposals = asyncHandler(async (req, res) => {
-  const exists = await Project.exists({ _id: req.params.id });
-  if (!exists) throw new HttpError(404, `Project with id ${req.params.id} not found`);
+  const project = await Project.findById(req.params.id).select("client").lean();
+  if (!project) throw new HttpError(404, `Project with id ${req.params.id} not found`);
 
+  const isOwner = String(project.client) === String(req.user._id);
   const filter = { project: req.params.id };
-  if (req.query.status) filter.status = req.query.status;
+
+  if (isOwner || req.user.role === "admin") {
+    // full list
+  } else if (req.user.role === "freelancer") {
+    filter.freelancer = req.user._id;
+  } else {
+    throw new HttpError(403, "You do not have permission to view these proposals");
+  }
+  if (req.query.status) filter.status = String(req.query.status);
 
   const proposals = await Proposal.find(filter)
     .sort({ bidAmount: 1 })
