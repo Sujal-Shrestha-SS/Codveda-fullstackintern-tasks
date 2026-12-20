@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
 
+const SALT_ROUNDS = 12;
 
 const userSchema = new mongoose.Schema(
   {
@@ -13,10 +15,17 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       required: [true, "email is required"],
-      unique: true, 
+      unique: true, // creates a unique index
       lowercase: true,
       trim: true,
       match: [/^\S+@\S+\.\S+$/, "email must be a valid email address"],
+    },
+    password: {
+      type: String,
+      required: [true, "password is required"],
+      minlength: [8, "password must be at least 8 characters"],
+      maxlength: [72, "password cannot exceed 72 characters"], 
+      select: false, 
     },
     role: {
       type: String,
@@ -38,7 +47,25 @@ const userSchema = new mongoose.Schema(
       maxlength: [500, "bio cannot exceed 500 characters"],
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      transform(doc, ret) {
+        delete ret.password;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
 );
+
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
+  this.password = await bcrypt.hash(this.password, SALT_ROUNDS);
+});
+
+userSchema.methods.comparePassword = function (candidate) {
+  return bcrypt.compare(candidate, this.password);
+};
 
 module.exports = mongoose.model("User", userSchema);
