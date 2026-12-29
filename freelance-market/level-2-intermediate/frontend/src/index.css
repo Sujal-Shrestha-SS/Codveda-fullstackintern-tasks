@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Design tokens: Tailwind turns these into utilities (bg-tint, text-ink, font-display, ...) */
+@theme {
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  --font-num: "Sora Variable", ui-sans-serif, system-ui, sans-serif; /* prices, dates, status, skills */
+
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #dbe7f0;
+  --color-tint: #f0f9ff; /* sky-50 */
+  --color-accent: #0ea5e9; /* sky-500: brand colour */
+  --color-accent-soft: #7dd3fc; /* sky-300: button fills */
+  --color-accent-dark: #0369a1; /* sky-700: small text and links (readable on white) */
+}
+
+@layer base {
+  body {
+    background-color: #ffffff;
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: #bae6fd;
+  }
+}
