@@ -1,5 +1,7 @@
 const Project = require("../models/Project");
 const Proposal = require("../models/Proposal");
+const Conversation = require("../models/Conversation");
+const Message = require("../models/Message");
 const HttpError = require("../utils/HttpError");
 const asyncHandler = require("../utils/asyncHandler");
 
@@ -84,7 +86,6 @@ exports.updateProject = asyncHandler(async (req, res) => {
   res.status(200).json({ data: project });
 });
 
-// DELETE /api/projects/:id (owner or admin)
 exports.deleteProject = asyncHandler(async (req, res) => {
   const project = await Project.findById(req.params.id);
   if (!project) throw new HttpError(404, `Project with id ${req.params.id} not found`);
@@ -94,5 +95,11 @@ exports.deleteProject = asyncHandler(async (req, res) => {
 
   await project.deleteOne();
   const { deletedCount } = await Proposal.deleteMany({ project: project._id });
+
+  const conversations = await Conversation.find({ project: project._id }).select("_id").lean();
+  if (conversations.length) {
+    await Message.deleteMany({ conversation: { $in: conversations.map((c) => c._id) } });
+    await Conversation.deleteMany({ project: project._id });
+  }
   res.status(200).json({ message: "Project deleted", proposalsRemoved: deletedCount, data: project });
 });
