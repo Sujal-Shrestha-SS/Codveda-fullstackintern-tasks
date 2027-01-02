@@ -6,6 +6,9 @@ const mongoose = require("mongoose");
 const authRoutes = require("./routes/auth");
 const userRoutes = require("./routes/users");
 const projectRoutes = require("./routes/projects");
+const proposalRoutes = require("./routes/proposals");
+const conversationRoutes = require("./routes/conversations");
+const notificationRoutes = require("./routes/notifications");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -32,6 +35,9 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/projects", projectRoutes);
+app.use("/api/proposals", proposalRoutes);
+app.use("/api/conversations", conversationRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
